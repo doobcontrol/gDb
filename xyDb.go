@@ -1,0 +1,195 @@
+package xyDb
+
+import (
+	"database/sql"
+	"fmt"
+	"strings"
+)
+
+var DService DbService = DbService{}
+
+// DbService definition
+type DbService struct {
+	DbAccess IDbAccess
+}
+
+func (dbs *DbService) Init(initPars map[string]string) error {
+
+	return nil
+}
+func (dbs *DbService) Set(driverName string, dataSourceName string) error {
+
+	return nil
+}
+func (dbs *DbService) SelectAll(sql string) ([]map[string]interface{}, error) {
+	records, err := dbs.DbAccess.Query(sql)
+	if err != nil {
+		return nil, err
+	}
+	return records, nil
+}
+
+/* define DbAccess interface */
+type IDbAccess interface {
+	InitDb(initPars map[string]string, dbStructure DbStructure) (string, error)
+	SetConnect(connectString string) error
+	Close() error
+
+	ExSql(sql string) error
+	Query(sql string) ([]map[string]interface{}, error)
+
+	DbScript(dbStructure DbStructure) (string, error)
+	TableScript(dbTable DbTable) (string, error)
+	FieldScript(dbField DbField) (string, error)
+}
+
+// Define base DbAccess
+type DbAccess struct {
+	Db           *sql.DB
+	DbDriverName string
+}
+
+func (dba *DbAccess) InitDb(initPars map[string]string, dbStructure DbStructure) (string, error) {
+
+	return "", nil
+}
+func (dba *DbAccess) SetConnect(connectString string) error {
+	db, err := sql.Open(dba.DbDriverName, connectString)
+	if err != nil {
+		return err
+	}
+
+	dba.Db = db
+	return nil
+}
+func (dba *DbAccess) Close() error  {
+	dba.Db.Close()
+	return nil
+}
+func (dba *DbAccess) ExSql(sql string) error {
+	_, err := dba.Db.Exec(sql)
+	return err
+}
+func (dba *DbAccess) Query(sql string) ([]map[string]interface{}, error) {
+	// Query data
+	rows, err := dba.Db.Query(sql)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	columns, err := rows.Columns()
+	if err != nil {
+		return nil, err
+	}
+
+	// Create a slice of interface{} to hold the column values for the current row
+	values := make([]interface{}, len(columns))
+	// Create another slice to hold pointers to the values (needed for rows.Scan)
+	scanArgs := make([]interface{}, len(values))
+	for i := range values {
+		scanArgs[i] = &values[i]
+	}
+
+	var retData []map[string]interface{}
+	for rows.Next() { // Iterate through the result set
+		if err := rows.Scan(scanArgs...); err != nil {
+			return nil, err
+		}
+
+		rowMap := make(map[string]interface{})
+		for i, colName := range columns {
+			// Dereference the pointer to get the actual value
+			val := values[i]
+
+			// The value will be of a driver-specific type (e.g., []byte for string/text, int64 for int)
+			// You may need type assertions or use sql.RawBytes for dynamic type handling
+			if b, ok := val.([]byte); ok {
+				rowMap[colName] = string(b)
+			} else {
+				rowMap[colName] = val
+			}
+		}
+
+		retData = append(retData, rowMap)
+	}
+
+	return retData, nil
+}
+
+// Db structure data define
+type DbStructure struct {
+	DbName string
+	Tables []DbTable
+}
+type DbTable struct {
+	TableName string
+	Fields    []DbField
+}
+type DbField struct {
+	FieldName string
+	DataType  string
+	Length int
+	IsKey bool
+}
+
+func (dba *DbAccess) DbScript(dbStructure DbStructure) (string, error) {
+	var builder strings.Builder
+    builder.WriteString("PRAGMA foreign_keys = ON;")
+
+	for _, table := range dbStructure.Tables {
+		tScript, err := dba.TableScript(table)
+		if err != nil {
+			return "", err
+		}
+		builder.WriteString(fmt.Sprintf("%s;", tScript))
+	}
+
+	return builder.String(), nil
+}
+func (dba *DbAccess) TableScript(dbTable DbTable) (string, error) {
+	var builder, keyBuilder strings.Builder
+
+	builder.WriteString(fmt.Sprintf("create table %s( ", dbTable.TableName))
+
+	for _, field := range dbTable.Fields {
+		fScript, err := dba.FieldScript(field)
+		if err != nil {
+			return "", err
+		}
+		builder.WriteString(fScript)
+		builder.WriteString(",")
+		if field.IsKey {
+			if keyBuilder.Len() != 0 {
+				keyBuilder.WriteString(",")
+			}
+			keyBuilder.WriteString(field.FieldName)
+		}
+	}
+
+	builder.WriteString(fmt.Sprintf("constraint PK_%s primary key (%s) )", dbTable.TableName, keyBuilder.String()))
+
+	return builder.String(), nil
+}
+func (dba *DbAccess) FieldScript(dbField DbField) (string, error) {
+	var builder strings.Builder
+
+	builder.WriteString(dbField.FieldName)
+    builder.WriteString(" ")
+
+	switch(dbField.DataType){
+	case "string":
+		builder.WriteString(fmt.Sprintf("char varying(%d) ", dbField.Length))
+	case "int":
+		builder.WriteString("int ")
+	case "float":
+		builder.WriteString("float ")
+	case "date":
+		builder.WriteString("datetime ")
+	default:
+		builder.WriteString(dbField.DataType)
+		builder.WriteString(" ")
+	}
+
+	return builder.String(), nil
+}
