@@ -6,32 +6,35 @@ import (
 	"strings"
 )
 
-var DService DbService = DbService{}
+var DService *DbService = &DbService{}
 
 // DbService definition
 type DbService struct {
 	DbAccess IDbAccess
 }
 
-func (dbs *DbService) Init(initPars map[string]string) error {
-
-	return nil
-}
-func (dbs *DbService) Set(driverName string, dataSourceName string) error {
-
-	return nil
-}
-func (dbs *DbService) SelectAll(sql string) ([]map[string]interface{}, error) {
-	records, err := dbs.DbAccess.Query(sql)
+func (dbs *DbService) Init(initPars map[string]string, dbStru DbStructure) (string, error) {
+	connectString, err := dbs.DbAccess.InitDb(initPars, dbStru)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
-	return records, nil
+	return connectString, nil
+}
+func (dbs *DbService) Set(dataSourceName string) error {
+	dbs.DbAccess.SetConnect(dataSourceName)
+	return nil
+}
+func (dbs *DbService) ExSql(sql string) error {
+	return dbs.DbAccess.ExSql(sql)
+}
+func (dbs *DbService) Query(sql string) ([]map[string]interface{}, error) {
+	return dbs.DbAccess.Query(sql)
 }
 
 /* define DbAccess interface */
 type IDbAccess interface {
 	InitDb(initPars map[string]string, dbStructure DbStructure) (string, error)
+	SetDriverName(driverName string)
 	SetConnect(connectString string) error
 	Close() error
 
@@ -61,6 +64,9 @@ func (dba *DbAccess) SetConnect(connectString string) error {
 
 	dba.Db = db
 	return nil
+}
+func (dba *DbAccess) SetDriverName(driverName string) {
+	dba.DbDriverName = driverName
 }
 func (dba *DbAccess) Close() error  {
 	dba.Db.Close()
