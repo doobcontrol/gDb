@@ -141,7 +141,6 @@ type DbField struct {
 
 func (dba *DbAccess) DbScript(dbStructure DbStructure) (string, error) {
 	var builder strings.Builder
-    builder.WriteString("PRAGMA foreign_keys = ON;")
 
 	for _, table := range dbStructure.Tables {
 		tScript, err := dba.TableScript(table)
