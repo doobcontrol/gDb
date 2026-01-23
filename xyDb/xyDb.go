@@ -13,7 +13,7 @@ type DbService struct {
 	DbAccess IDbAccess
 }
 
-func (dbs *DbService) Init(initPars map[string]string, dbStru DbStructure) (string, error) {
+func (dbs *DbService) Init(initPars *map[string]string, dbStru DbStructure) (string, error) {
 	connectString, err := dbs.DbAccess.InitDb(initPars, dbStru)
 	if err != nil {
 		return "", err
@@ -33,7 +33,7 @@ func (dbs *DbService) Query(sql string) (*[]map[string]interface{}, error) {
 
 /* define DbAccess interface */
 type IDbAccess interface {
-	InitDb(initPars map[string]string, dbStructure DbStructure) (string, error)
+	InitDb(initPars *map[string]string, dbStructure DbStructure) (string, error)
 	SetDriverName(driverName string)
 	SetConnect(connectString string) error
 	Close() error
@@ -52,7 +52,7 @@ type DbAccess struct {
 	DbDriverName string
 }
 
-func (dba *DbAccess) InitDb(initPars map[string]string, dbStructure DbStructure) (string, error) {
+func (dba *DbAccess) InitDb(initPars *map[string]string, dbStructure DbStructure) (string, error) {
 
 	return "", nil
 }
