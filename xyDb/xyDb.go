@@ -27,7 +27,7 @@ func (dbs *DbService) Set(dataSourceName string) error {
 func (dbs *DbService) ExSql(sql string) error {
 	return dbs.DbAccess.ExSql(sql)
 }
-func (dbs *DbService) Query(sql string) ([]map[string]interface{}, error) {
+func (dbs *DbService) Query(sql string) (*[]map[string]interface{}, error) {
 	return dbs.DbAccess.Query(sql)
 }
 
@@ -39,7 +39,7 @@ type IDbAccess interface {
 	Close() error
 
 	ExSql(sql string) error
-	Query(sql string) ([]map[string]interface{}, error)
+	Query(sql string) (*[]map[string]interface{}, error)
 
 	DbScript(dbStructure DbStructure) (string, error)
 	TableScript(dbTable DbTable) (string, error)
@@ -76,7 +76,7 @@ func (dba *DbAccess) ExSql(sql string) error {
 	_, err := dba.Db.Exec(sql)
 	return err
 }
-func (dba *DbAccess) Query(sql string) ([]map[string]interface{}, error) {
+func (dba *DbAccess) Query(sql string) (*[]map[string]interface{}, error) {
 	// Query data
 	rows, err := dba.Db.Query(sql)
 	if err != nil {
@@ -120,7 +120,7 @@ func (dba *DbAccess) Query(sql string) ([]map[string]interface{}, error) {
 		retData = append(retData, rowMap)
 	}
 
-	return retData, nil
+	return &retData, nil
 }
 
 // Db structure data define
