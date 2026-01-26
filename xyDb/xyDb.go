@@ -2,6 +2,7 @@ package xyDb
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
 )
@@ -20,9 +21,8 @@ func (dbs *DbService) Init(initPars *map[string]string, dbStru DbStructure) (str
 	}
 	return connectString, nil
 }
-func (dbs *DbService) Set(dataSourceName string) error {
-	dbs.DbAccess.SetConnect(dataSourceName)
-	return nil
+func (dbs *DbService) Set(dataSourceName string) error {	
+	return dbs.DbAccess.SetConnect(dataSourceName)
 }
 func (dbs *DbService) ExSql(sql string) error {
 	return dbs.DbAccess.ExSql(sql)
@@ -69,14 +69,19 @@ func (dba *DbAccess) SetDriverName(driverName string) {
 	dba.DbDriverName = driverName
 }
 func (dba *DbAccess) Close() error  {
-	dba.Db.Close()
-	return nil
+	return dba.Db.Close()
 }
 func (dba *DbAccess) ExSql(sql string) error {
+	if dba.Db == nil {
+		return errors.New("No database conntection")
+	}
 	_, err := dba.Db.Exec(sql)
 	return err
 }
 func (dba *DbAccess) Query(sql string) (*[]map[string]interface{}, error) {
+	if dba.Db == nil {
+		return nil, errors.New("No database conntection")
+	}
 	// Query data
 	rows, err := dba.Db.Query(sql)
 	if err != nil {
@@ -155,7 +160,7 @@ func (dba *DbAccess) DbScript(dbStructure DbStructure) (string, error) {
 func (dba *DbAccess) TableScript(dbTable DbTable) (string, error) {
 	var builder, keyBuilder strings.Builder
 
-	builder.WriteString(fmt.Sprintf("create table %s( ", dbTable.TableName))
+	builder.WriteString(fmt.Sprintf("create table %s(", dbTable.TableName))
 
 	for _, field := range dbTable.Fields {
 		fScript, err := dba.FieldScript(field)
@@ -172,7 +177,7 @@ func (dba *DbAccess) TableScript(dbTable DbTable) (string, error) {
 		}
 	}
 
-	builder.WriteString(fmt.Sprintf("constraint PK_%s primary key (%s) )", dbTable.TableName, keyBuilder.String()))
+	builder.WriteString(fmt.Sprintf("constraint PK_%s primary key (%s))", dbTable.TableName, keyBuilder.String()))
 
 	return builder.String(), nil
 }
