@@ -56,7 +56,10 @@ func (dba *DbAccess) InitDb(initPars *map[string]string, dbStructure DbStructure
 
 	return "", nil
 }
-func (dba *DbAccess) SetConnect(connectString string) error {
+func (dba *DbAccess) SetConnect(connectString string) error {	
+	if dba.DbDriverName == "" {
+		return errors.New("No DbDriverName set")
+	}
 	db, err := sql.Open(dba.DbDriverName, connectString)
 	if err != nil {
 		return err
@@ -69,6 +72,9 @@ func (dba *DbAccess) SetDriverName(driverName string) {
 	dba.DbDriverName = driverName
 }
 func (dba *DbAccess) Close() error  {
+	if dba.Db == nil {
+		return errors.New("No database conntection")
+	}
 	return dba.Db.Close()
 }
 func (dba *DbAccess) ExSql(sql string) error {

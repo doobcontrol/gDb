@@ -56,15 +56,14 @@ func TestDbService_Query(t *testing.T) {
     }
 }
 func TestDbAccess_FieldScript(t *testing.T) {
-
-	DService.DbAccess = &DbAccess{}
+	DbAccess := &DbAccess{}
 	field := DbField{
 			FieldName: "F1",
 			DataType: "string",
 			Length: 10,
 			IsKey: true,
 		}
-    result, err := DService.DbAccess.FieldScript(field)
+    result, err := DbAccess.FieldScript(field)
 	expectedResult := fmt.Sprintf("%s %s", 
 		field.FieldName, 
 		fmt.Sprintf("char varying(%d) ", field.Length),
@@ -79,8 +78,7 @@ func TestDbAccess_FieldScript(t *testing.T) {
     }
 }
 func TestDbAccess_TableScript(t *testing.T) {
-
-	DService.DbAccess = &DbAccess{}
+	DbAccess := &DbAccess{}
 	table := DbTable{
 			TableName: "table1",
 			Fields: []DbField{
@@ -98,7 +96,7 @@ func TestDbAccess_TableScript(t *testing.T) {
 				},
 			},
 		}
-    result, err := DService.DbAccess.TableScript(table)
+    result, err := DbAccess.TableScript(table)
 	expectedResult := fmt.Sprintf("create table %s(%s,%s,constraint PK_%s primary key (%s))", table.TableName, 
 		"F1 char varying(10) ", 
 		"F2 char varying(10) ", 
@@ -115,8 +113,7 @@ func TestDbAccess_TableScript(t *testing.T) {
     }
 }
 func TestDbAccess_DbScript(t *testing.T) {
-
-	DService.DbAccess = &DbAccess{}
+	DbAccess := &DbAccess{}
 	db := DbStructure{
 		DbName: "test",
 		Tables: []DbTable{
@@ -156,7 +153,7 @@ func TestDbAccess_DbScript(t *testing.T) {
 			},
 		},
 	}
-    result, err := DService.DbAccess.DbScript(db)
+    result, err := DbAccess.DbScript(db)
 	expectedResult := fmt.Sprintf("create table %s(%s,%s,constraint PK_%s primary key (%s))", 
 	    db.Tables[0].TableName, 
 		"F1 char varying(10) ", 
@@ -175,9 +172,137 @@ func TestDbAccess_DbScript(t *testing.T) {
 
     // Check for the expected result
     if err != nil {
-        t.Error(fmt.Printf("DbAccess.DbScript err expected an nil %s, but got error", expectedResult))
+        t.Error(fmt.Printf("DbAccess.DbScript err expected an nil, but got error"))
     }
     if result != expectedResult {
         t.Error(fmt.Printf("DbAccess.DbScript result: %s, but got: %s", result, expectedResult))
     }
+}
+func TestDbAccess_InitDb(t *testing.T) {
+	DbAccess := &DbAccess{}
+	db := DbStructure{
+		DbName: "test",
+		Tables: []DbTable{
+			{
+				TableName: "table1",
+				Fields: []DbField{
+					{
+						FieldName: "F1",
+						DataType: "string",
+						Length: 10,
+						IsKey: true,
+					},
+					{
+						FieldName: "F2",
+						DataType: "string",
+						Length: 10,
+						IsKey: false,
+					},
+				},
+			},
+			{
+				TableName: "table2",
+				Fields: []DbField{
+					{
+						FieldName: "F1",
+						DataType: "string",
+						Length: 10,
+						IsKey: true,
+					},
+					{
+						FieldName: "F2",
+						DataType: "string",
+						Length: 10,
+						IsKey: false,
+					},
+				},
+			},
+		},
+	}
+    result, err := DbAccess.InitDb(nil, db)
+	expectedResult := ""
+
+    // Check for the expected result
+    if err != nil {
+        t.Error(fmt.Printf("DbAccess.InitDb err expected an nil, but got error"))
+    }
+    if result != expectedResult {
+        t.Error(fmt.Printf("DbAccess.InitDb result: %s, but got: %s", result, expectedResult))
+    }
+}
+func TestDbAccess_SetConnect(t *testing.T) {
+	DbAccess := &DbAccess{}
+    err := DbAccess.SetConnect("ConnectString")
+	var expectErr = "No DbDriverName set"
+    if err == nil {
+        t.Error(fmt.Printf("DbAccess.SetConnect err expected an error, but got nil"))
+    } else {
+		if err.Error() != expectErr {
+        	t.Error(fmt.Printf("DbAccess.SetConnect err expected an error: %s, but got: %s", 
+			expectErr, err.Error()))
+    	} 
+	}
+	DbAccess.DbDriverName = "testDriveName"
+    err = DbAccess.SetConnect("ConnectString")
+	expectErr = "sql: unknown driver \"testDriveName\" (forgotten import?)"
+    // Check for the expected result
+    if err == nil {
+        t.Error(fmt.Printf("DbAccess.SetConnect err expected an error, but got nil"))
+    } else {
+		if err.Error() != expectErr {
+        	t.Error(fmt.Printf("DbAccess.SetConnect err expected an error: %s, but got: %s", 
+			expectErr, err.Error()))
+    	} 
+	}
+}
+func TestDbAccess_SetDriverName(t *testing.T) {
+	DbAccess := &DbAccess{}
+	DbAccess.SetDriverName("testDriveName")
+	var expect = "testDriveName"
+    // Check for the expected result
+    if expect != DbAccess.DbDriverName {
+        t.Error(fmt.Printf("DbAccess.SetDriverName expected SetDriverName: %s, but got: %s", expect, DbAccess.DbDriverName))
+    }
+}
+func TestDbAccess_Close(t *testing.T) {
+	DbAccess := &DbAccess{}
+	err := DbAccess.Close()
+	var expect = "No database conntection"
+    // Check for the expected result
+    if err == nil {
+        t.Error(fmt.Printf("DbAccess.Close expected error, but got nil"))
+    } else {
+		if err.Error() != expect {
+			t.Error(fmt.Printf("DbAccess.Close expected error: %s, but got: %s",
+			expect, err.Error()))
+		}
+	}
+}
+func TestDbAccess_ExSql(t *testing.T) {
+	DbAccess := &DbAccess{}
+	err := DbAccess.ExSql("")
+	var expect = "No database conntection"
+    // Check for the expected result
+    if err == nil {
+        t.Error(fmt.Printf("DbAccess.ExSql expected error, but got nil"))
+    } else {
+		if err.Error() != expect {
+			t.Error(fmt.Printf("DbAccess.ExSql expected error: %s, but got: %s",
+			expect, err.Error()))
+		}
+	}
+}
+func TestDbAccess_Query(t *testing.T) {
+	DbAccess := &DbAccess{}
+	_, err := DbAccess.Query("")
+	var expect = "No database conntection"
+    // Check for the expected result
+    if err == nil {
+        t.Error(fmt.Printf("DbAccess.Query expected error, but got nil"))
+    } else {
+		if err.Error() != expect {
+			t.Error(fmt.Printf("DbAccess.Query expected error: %s, but got: %s",
+			expect, err.Error()))
+		}
+	}
 }
