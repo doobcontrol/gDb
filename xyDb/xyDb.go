@@ -64,6 +64,11 @@ func (dba *DbAccess) SetConnect(connectString string) error {
 	if err != nil {
 		return err
 	}
+	
+	err = db.Ping()
+	if err != nil {
+		return err
+	}
 
 	dba.Db = db
 	return nil
